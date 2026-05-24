@@ -1,0 +1,512 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>FoxGrow Admin - 九尾狐智联系统</title>
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --bg: #0f1117; --bg-side: #151821; --bg-card: #1a1d27; --bg-hover: #222533;
+  --border: #2a2e3a; --text: #c8ccd4; --text-h: #e8eaef; --text-dim: #707580;
+  --accent: #4f8ef7; --accent-bright: #6ba3ff; --green: #4ecb71; --red: #f2545b;
+  --orange: #f5a623; --yellow: #f7d44a; --radius: 8px; --transition: 0.15s ease;
+}
+html, body { height: 100%; font: 13px/1.5 -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif; color: var(--text); background: var(--bg); overflow: hidden; }
+a { color: var(--accent); text-decoration: none; }
+a:hover { color: var(--accent-bright); }
+.layout { display: flex; height: 100vh; }
+/* 侧边栏 */
+.sidebar { width: 220px; min-width: 220px; background: var(--bg-side); border-right: 1px solid var(--border); display: flex; flex-direction: column; }
+.sidebar-header { padding: 20px 18px 16px; border-bottom: 1px solid var(--border); }
+.sidebar-header h1 { font-size: 16px; font-weight: 700; color: var(--text-h); letter-spacing: 0.5px; }
+.sidebar-header span { font-size: 11px; color: var(--text-dim); display: block; margin-top: 3px; }
+.sidebar-nav { flex: 1; padding: 10px 0; overflow-y: auto; }
+.nav-item { display: flex; align-items: center; gap: 10px; padding: 10px 18px; cursor: pointer; color: var(--text-dim); font-size: 13px; transition: var(--transition); border-left: 3px solid transparent; }
+.nav-item:hover { color: var(--text); background: var(--bg-hover); }
+.nav-item.active { color: var(--accent-bright); background: rgba(79,142,247,0.08); border-left-color: var(--accent); }
+.nav-item .icon { width: 18px; text-align: center; font-size: 14px; }
+.sidebar-footer { padding: 12px 18px; border-top: 1px solid var(--border); font-size: 11px; color: var(--text-dim); }
+/* 主内容区 */
+.main { flex: 1; display: flex; flex-direction: column; overflow: hidden; }
+.topbar { padding: 14px 24px; border-bottom: 1px solid var(--border); display: flex; justify-content: space-between; align-items: center; background: var(--bg-side); }
+.topbar h2 { font-size: 16px; font-weight: 600; color: var(--text-h); }
+.topbar-right { display: flex; align-items: center; gap: 16px; font-size: 12px; }
+.status-dot { width: 8px; height: 8px; border-radius: 50%; display: inline-block; }
+.status-dot.online { background: var(--green); box-shadow: 0 0 6px rgba(78,203,113,0.5); }
+.status-dot.offline { background: var(--red); }
+.content { flex: 1; overflow-y: auto; padding: 24px; }
+.page { display: none; }
+.page.active { display: block; }
+/* 卡片 */
+.grid-2 { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+.grid-3 { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+.grid-4 { display: grid; grid-template-columns: repeat(auto-fill, minmax(200px, 1fr)); gap: 16px; }
+.card { background: var(--bg-card); border: 1px solid var(--border); border-radius: var(--radius); padding: 18px; transition: var(--transition); }
+.card:hover { border-color: #3a3f52; }
+.card-header { display: flex; justify-content: space-between; align-items: flex-start; margin-bottom: 12px; }
+.card-title { font-size: 12px; color: var(--text-dim); text-transform: uppercase; letter-spacing: 0.8px; font-weight: 600; }
+.card-value { font-size: 28px; font-weight: 700; color: var(--text-h); }
+.card-stat { font-size: 28px; font-weight: 700; }
+.card-stat.online { color: var(--green); }
+.card-stat.offline { color: var(--red); }
+.metric-row { display: flex; justify-content: space-between; padding: 8px 0; border-bottom: 1px solid var(--border); font-size: 12px; }
+.metric-row:last-child { border-bottom: none; }
+.metric-label { color: var(--text-dim); }
+.metric-value { font-weight: 600; color: var(--text-h); }
+/* 表格 */
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 12px; }
+thead th { text-align: left; padding: 10px 14px; background: var(--bg-side); border-bottom: 2px solid var(--border); color: var(--text-dim); font-weight: 600; text-transform: uppercase; font-size: 11px; letter-spacing: 0.5px; }
+tbody td { padding: 10px 14px; border-bottom: 1px solid var(--border); }
+tbody tr:hover { background: var(--bg-hover); }
+/* 按钮 */
+.btn { display: inline-flex; align-items: center; gap: 6px; padding: 8px 16px; font-size: 12px; font-weight: 600; border-radius: var(--radius); cursor: pointer; border: 1px solid transparent; transition: var(--transition); }
+.btn-primary { background: var(--accent); color: #fff; border-color: var(--accent); }
+.btn-primary:hover { background: var(--accent-bright); border-color: var(--accent-bright); }
+.btn-outline { background: transparent; color: var(--text); border-color: var(--border); }
+.btn-outline:hover { background: var(--bg-hover); border-color: #4a4f62; }
+.btn-sm { padding: 5px 12px; font-size: 11px; }
+.btn-danger { background: transparent; color: var(--red); border-color: var(--red); }
+.btn-danger:hover { background: rgba(242,84,91,0.1); }
+/* 标签 */
+.tag { display: inline-block; padding: 3px 8px; border-radius: 4px; font-size: 11px; font-weight: 600; }
+.tag-green { background: rgba(78,203,113,0.12); color: var(--green); }
+.tag-red { background: rgba(242,84,91,0.12); color: var(--red); }
+.tag-orange { background: rgba(245,166,35,0.12); color: var(--orange); }
+.tag-blue { background: rgba(79,142,247,0.12); color: var(--accent-bright); }
+/* 上传区 */
+.upload-zone { border: 2px dashed var(--border); border-radius: var(--radius); padding: 32px; text-align: center; cursor: pointer; transition: var(--transition); }
+.upload-zone:hover, .upload-zone.drag { border-color: var(--accent); background: rgba(79,142,247,0.04); }
+.upload-zone p { color: var(--text-dim); margin-top: 8px; font-size: 12px; }
+/* 进度条 */
+.progress-bar { height: 6px; background: var(--border); border-radius: 3px; overflow: hidden; margin-top: 6px; }
+.progress-fill { height: 100%; background: var(--accent); border-radius: 3px; transition: width 0.3s ease; }
+/* 空状态 */
+.empty { text-align: center; padding: 48px 24px; color: var(--text-dim); }
+.empty-icon { font-size: 36px; margin-bottom: 12px; opacity: 0.4; }
+/* 模式对话框 */
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.6); z-index: 100; align-items: center; justify-content: center; }
+.modal-overlay.show { display: flex; }
+.modal { background: var(--bg-card); border: 1px solid var(--border); border-radius: 10px; padding: 28px; max-width: 440px; width: 90%; }
+.modal h3 { font-size: 16px; color: var(--text-h); margin-bottom: 16px; }
+.modal p { color: var(--text-dim); font-size: 13px; margin-bottom: 20px; line-height: 1.6; }
+.modal-actions { display: flex; justify-content: flex-end; gap: 10px; }
+.qr-box { text-align: center; padding: 20px; }
+.qr-box img { width: 180px; height: 180px; background: white; border-radius: 6px; padding: 8px; }
+.spinner { width: 40px; height: 40px; border: 3px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.8s linear infinite; margin: 0 auto 16px; }
+@keyframes spin { to { transform: rotate(360deg); } }
+.toast { position: fixed; top: 16px; right: 16px; z-index: 200; padding: 12px 20px; border-radius: var(--radius); font-size: 13px; font-weight: 600; animation: slideIn 0.25s ease; box-shadow: 0 4px 20px rgba(0,0,0,0.3); }
+.toast-success { background: #1a3a2a; color: var(--green); border: 1px solid var(--green); }
+.toast-error { background: #3a1a1a; color: var(--red); border: 1px solid var(--red); }
+@keyframes slideIn { from { transform: translateX(100%); opacity: 0; } to { transform: translateX(0); opacity: 1; } }
+/* 响应式 */
+@media (max-width: 768px) {
+  .sidebar { width: 60px; min-width: 60px; }
+  .sidebar-header h1, .sidebar-header span, .nav-item span:not(.icon) { display: none; }
+  .nav-item { justify-content: center; padding: 12px 0; }
+  .content { padding: 16px; }
+  .grid-2, .grid-3, .grid-4 { grid-template-columns: 1fr; }
+}
+</style>
+</head>
+<body>
+<div class="layout">
+  <!-- 侧边栏 -->
+  <aside class="sidebar">
+    <div class="sidebar-header">
+      <h1>FoxGrow</h1>
+      <span>v0.3.0 &middot; Admin</span>
+    </div>
+    <nav class="sidebar-nav">
+      <div class="nav-item active" data-page="dashboard"><span class="icon">&#9673;</span><span>仪表盘</span></div>
+      <div class="nav-item" data-page="devices"><span class="icon">&#9881;</span><span>设备管理</span></div>
+      <div class="nav-item" data-page="files"><span class="icon">&#9776;</span><span>文件传输</span></div>
+      <div class="nav-item" data-page="agents"><span class="icon">&#9883;</span><span>Agent</span></div>
+      <div class="nav-item" data-page="settings"><span class="icon">&#9881;</span><span>系统设置</span></div>
+    </nav>
+    <div class="sidebar-footer" id="sidebarFooter">连接服务器中...</div>
+  </aside>
+
+  <!-- 主内容 -->
+  <main class="main">
+    <header class="topbar">
+      <h2 id="pageTitle">仪表盘</h2>
+      <div class="topbar-right">
+        <span id="timeDisplay"></span>
+        <span id="connStatus"><span class="status-dot offline"></span> 离线</span>
+      </div>
+    </header>
+
+    <div class="content">
+      <!-- 仪表盘 -->
+      <div class="page active" id="page-dashboard">
+        <div class="grid-3">
+          <div class="card"><div class="card-header"><span class="card-title">Core 状态</span><span class="status-dot offline" id="coreDot"></span></div><div class="card-stat offline" id="coreStat">离线</div><div class="metric-row" style="margin-top:12px"><span class="metric-label">Berty</span><span class="metric-value" id="bertyStat">-</span></div><div class="metric-row"><span class="metric-label">设备身份</span><span class="metric-value" id="identityStat">-</span></div><div class="metric-row"><span class="metric-label">RustDesk</span><span class="metric-value" id="rustdeskStat">-</span></div></div>
+          <div class="card"><div class="card-header"><span class="card-title">Agent 状态</span><span class="status-dot offline" id="agentDot"></span></div><div class="card-stat offline" id="agentStat">0</div><div class="metric-row" style="margin-top:12px"><span class="metric-label">运行中</span><span class="metric-value" id="agentsRunning">0</span></div><div class="metric-row"><span class="metric-label">已注册技能</span><span class="metric-value" id="skillsReg">0</span></div></div>
+          <div class="card"><div class="card-header"><span class="card-title">网络状态</span><span class="status-dot offline" id="networkDot"></span></div><div class="card-stat offline" id="networkStat">0</div><div class="metric-row" style="margin-top:12px"><span class="metric-label">在线设备</span><span class="metric-value" id="devicesOnline">0</span></div><div class="metric-row"><span class="metric-label">活跃连接</span><span class="metric-value" id="activeConns">0</span></div><div class="metric-row"><span class="metric-label">IPFS</span><span class="metric-value" id="ipfsStat">-</span></div></div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <div class="card-header"><span class="card-title">实时系统指标</span><span style="font-size:11px;color:var(--text-dim)" id="metricsTime"></span></div>
+          <div class="grid-4">
+            <div class="card" style="padding:14px"><div class="card-title">CPU 使用</div><div class="card-value" id="cpuVal">--%</div><div class="progress-bar"><div class="progress-fill" id="cpuBar" style="width:0%"></div></div></div>
+            <div class="card" style="padding:14px"><div class="card-title">内存 RSS</div><div class="card-value" id="memVal">--MB</div><div class="progress-bar"><div class="progress-fill" id="memBar" style="width:0%"></div></div></div>
+            <div class="card" style="padding:14px"><div class="card-title">网络入站</div><div class="card-value" id="netInVal">--KB/s</div></div>
+            <div class="card" style="padding:14px"><div class="card-title">网络出站</div><div class="card-value" id="netOutVal">--KB/s</div></div>
+          </div>
+        </div>
+        <div class="card" style="margin-top:16px">
+          <div class="card-header"><span class="card-title">高级功能</span></div>
+          <div class="metric-row"><span class="metric-label">企业编组</span><span class="metric-value" id="entStat">-</span></div>
+          <div class="metric-row"><span class="metric-label">进化学习</span><span class="metric-value" id="evoStat">-</span></div>
+          <div class="metric-row"><span class="metric-label">系统错误</span><span class="metric-value" style="color:var(--red)" id="errCount">0</span></div>
+          <div class="metric-row"><span class="metric-label">守护进程</span><span class="metric-value" id="daemonStat">-</span></div>
+        </div>
+      </div>
+
+      <!-- 设备管理 -->
+      <div class="page" id="page-devices">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:16px">
+          <span style="font-size:12px;color:var(--text-dim)" id="deviceCount">0 个设备</span>
+          <button class="btn btn-primary" onclick="generatePairQR()">扫码配对</button>
+        </div>
+        <div class="grid-2" id="deviceList"><div class="empty"><div class="empty-icon">&#9673;</div><p>暂无已连接设备</p></div></div>
+      </div>
+
+      <!-- 文件传输 -->
+      <div class="page" id="page-files">
+        <div class="upload-zone" id="uploadZone" onclick="document.getElementById('fileInput').click()">
+          <div style="font-size:32px;opacity:0.3">&#9776;</div>
+          <p>点击或拖拽文件到此处上传</p>
+          <input type="file" id="fileInput" style="display:none" onchange="uploadFile(this.files[0])">
+        </div>
+        <div style="margin-top:20px">
+          <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:10px">
+            <span style="font-size:12px;color:var(--text-dim)" id="fileCount">0 个文件</span>
+            <button class="btn btn-outline btn-sm" onclick="loadFiles()">刷新</button>
+          </div>
+          <div class="table-wrap">
+            <table><thead><tr><th>文件名</th><th>大小</th><th>修改时间</th><th>IPFS CID</th></tr></thead>
+            <tbody id="fileTable"><tr><td colspan="4" class="empty">暂无文件</td></tr></tbody></table>
+          </div>
+        </div>
+      </div>
+
+      <!-- Agent -->
+      <div class="page" id="page-agents">
+        <div style="font-size:14px;font-weight:600;color:var(--text-h);margin-bottom:12px">Agent 实例</div>
+        <div class="grid-2" id="agentList"><div class="empty"><div class="empty-icon">&#9883;</div><p>无运行中的 Agent</p></div></div>
+        <div style="font-size:14px;font-weight:600;color:var(--text-h);margin:24px 0 12px">已注册技能 <span style="font-size:11px;color:var(--text-dim)" id="skillCountLabel"></span></div>
+        <div class="table-wrap">
+          <table><thead><tr><th>技能名称</th><th>描述</th><th>版本</th><th>分类</th></tr></thead>
+          <tbody id="skillTable"><tr><td colspan="4" class="empty">无已注册技能</td></tr></tbody></table>
+        </div>
+      </div>
+
+      <!-- 系统设置 -->
+      <div class="page" id="page-settings">
+        <div class="card" style="max-width:600px">
+          <div class="card-header"><span class="card-title">Web 管理后台</span></div>
+          <div class="metric-row"><span class="metric-label">版本</span><span class="metric-value">v0.3.0</span></div>
+          <div class="metric-row"><span class="metric-label">架构</span><span class="metric-value">FastAPI + 零依赖前端</span></div>
+          <div class="metric-row"><span class="metric-label">API 端点</span><span class="metric-value">REST JSON</span></div>
+          <div class="metric-row"><span class="metric-label">自动刷新</span><span class="metric-value" id="refreshStatus">开启（5s）</span></div>
+          <div style="margin-top:16px;display:flex;gap:10px">
+            <button class="btn btn-outline btn-sm" id="toggleRefresh" onclick="toggleAutoRefresh()">暂停自动刷新</button>
+            <button class="btn btn-outline btn-sm" onclick="refreshAll()">立即刷新</button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- 扫码配对对话框 -->
+<div class="modal-overlay" id="pairModal">
+  <div class="modal">
+    <h3>扫码配对</h3>
+    <div class="qr-box" id="qrBox">
+      <div class="spinner"></div>
+      <p>正在生成配对二维码...</p>
+    </div>
+    <div class="modal-actions">
+      <button class="btn btn-outline" onclick="closePairModal()">关闭</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ============ 状态管理 ============
+let autoRefresh = true;
+let refreshTimer = null;
+const BASE = window.location.origin;
+
+// ============ 导航 ============
+document.querySelectorAll('.nav-item').forEach(item => {
+  item.addEventListener('click', () => {
+    document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+    document.querySelectorAll('.page').forEach(p => p.classList.remove('active'));
+    item.classList.add('active');
+    const page = item.dataset.page;
+    document.getElementById('page-' + page).classList.add('active');
+    document.getElementById('pageTitle').textContent = item.querySelector('span:last-child').textContent;
+    if (page === 'devices') loadDevices();
+    if (page === 'files') loadFiles();
+    if (page === 'agents') loadAgents();
+    if (page === 'dashboard') loadDashboard();
+  });
+});
+
+// ============ 时间 ============
+function updateTime() {
+  const now = new Date();
+  document.getElementById('timeDisplay').textContent = now.toLocaleTimeString('zh-CN',{hour:'2-digit',minute:'2-digit',second:'2-digit'});
+}
+setInterval(updateTime, 1000); updateTime();
+
+// ============ Toast ============
+function showToast(msg, type) {
+  const t = document.createElement('div'); t.className = 'toast toast-' + type; t.textContent = msg;
+  document.body.appendChild(t);
+  setTimeout(() => t.remove(), 3000);
+}
+
+// ============ API 请求 ============
+async function apiGet(path) {
+  try {
+    const res = await fetch(BASE + path);
+    if (!res.ok) throw new Error(res.statusText);
+    return await res.json();
+  } catch (e) {
+    console.error('API error:', path, e);
+    return null;
+  }
+}
+
+async function apiPost(path, body) {
+  try {
+    const res = await fetch(BASE + path, { method: 'POST', body });
+    if (!res.ok) throw new Error(res.statusText);
+    return await res.json();
+  } catch (e) {
+    console.error('API error:', path, e); return null;
+  }
+}
+
+// ============ 仪表盘 ============
+async function loadDashboard() {
+  const [status, metrics] = await Promise.all([apiGet('/api/status'),apiGet('/api/metrics')]);
+  if (status) updateStatusCards(status);
+  if (metrics) updateMetrics(metrics);
+  updateConnectionStatus(status && status.core && status.core.berty_connected);
+}
+
+function updateStatusCards(s) {
+  if (!s) return;
+  const core = s.core || {}, agent = s.agent || {}, net = s.network || {}, adv = s.advanced || {};
+  // Core
+  const coreOk = core.berty_connected;
+  document.getElementById('coreDot').className = 'status-dot ' + (coreOk?'online':'offline');
+  document.getElementById('coreStat').className = 'card-stat ' + (coreOk?'online':'offline');
+  document.getElementById('coreStat').textContent = coreOk ? '在线' : '离线';
+  document.getElementById('bertyStat').textContent = core.berty_connected ? '已连接' : '未连接';
+  document.getElementById('identityStat').textContent = core.identity_loaded ? '已加载' : '未加载';
+  document.getElementById('rustdeskStat').textContent = core.rustdesk_available ? '可用' : '不可用';
+  // Agent
+  const agentOk = agent.agents_running > 0;
+  document.getElementById('agentDot').className = 'status-dot ' + (agentOk?'online':'offline');
+  document.getElementById('agentStat').className = 'card-stat ' + (agentOk?'online':'offline');
+  document.getElementById('agentStat').textContent = agent.agents_running;
+  document.getElementById('agentsRunning').textContent = agent.agents_running;
+  document.getElementById('skillsReg').textContent = agent.skills_registered;
+  // Network
+  const netOk = net.devices_online > 0 || net.ipfs_available;
+  document.getElementById('networkDot').className = 'status-dot ' + (netOk?'online':'offline');
+  document.getElementById('networkStat').className = 'card-stat ' + (netOk?'online':'offline');
+  document.getElementById('networkStat').textContent = net.devices_online;
+  document.getElementById('devicesOnline').textContent = net.devices_online;
+  document.getElementById('activeConns').textContent = net.active_connections;
+  document.getElementById('ipfsStat').textContent = net.ipfs_available ? '可用' : '不可用';
+  // Advanced
+  document.getElementById('entStat').textContent = adv.enterprise_enabled ? '已启用' : '未启用';
+  document.getElementById('evoStat').textContent = adv.evolution_learning ? '运行中' : '未启动';
+  document.getElementById('errCount').textContent = (s.errors||[]).length;
+  // Daemon
+  const ds = s.daemon;
+  document.getElementById('daemonStat').textContent = ds ? (`${ds.state} (PID ${ds.pid})`) : '未启用';
+}
+
+function updateMetrics(m) {
+  if (!m || !m.system) return;
+  const s = m.system;
+  const cpu = s.cpu_percent || 0;
+  const memMB = (s.memory_rss_bytes || 0) / 1048576;
+  const netIn = (s.network_bytes_recv_rate || 0) / 1024;
+  const netOut = (s.network_bytes_sent_rate || 0) / 1024;
+  document.getElementById('cpuVal').textContent = cpu.toFixed(1) + '%';
+  document.getElementById('memVal').textContent = memMB.toFixed(0) + 'MB';
+  document.getElementById('netInVal').textContent = netIn.toFixed(1) + 'KB/s';
+  document.getElementById('netOutVal').textContent = netOut.toFixed(1) + 'KB/s';
+  document.getElementById('cpuBar').style.width = Math.min(cpu, 100) + '%';
+  document.getElementById('memBar').style.width = Math.min((memMB/1024)*100, 100) + '%';
+  document.getElementById('metricsTime').textContent = '采集于 ' + new Date(m.timestamp*1000).toLocaleTimeString('zh-CN');
+}
+
+function updateConnectionStatus(connected) {
+  const dot = document.querySelector('#connStatus .status-dot');
+  dot.className = 'status-dot ' + (connected?'online':'offline');
+  document.querySelector('#connStatus').innerHTML = '<span class="status-dot ' + (connected?'online':'offline') + '"></span> ' + (connected ? '已连接' : '离线');
+  document.getElementById('sidebarFooter').textContent = connected ? '系统运行中' : '连接失败';
+}
+
+// ============ 设备管理 ============
+async function loadDevices() {
+  const data = await apiGet('/api/devices');
+  const list = document.getElementById('deviceList');
+  if (!data || !data.devices || data.devices.length === 0) {
+    list.innerHTML = '<div class="empty"><div class="empty-icon">&#9673;</div><p>暂无已连接设备</p></div>';
+    document.getElementById('deviceCount').textContent = '0 个设备';
+    return;
+  }
+  document.getElementById('deviceCount').textContent = data.count + ' 个设备';
+  list.innerHTML = data.devices.map(d => `
+    <div class="card">
+      <div class="card-header">
+        <span class="card-title">${d.device_id || 'Unknown'}</span>
+        <span class="tag ${d.status==='online'?'tag-green':'tag-red'}">${d.status||'unknown'}</span>
+      </div>
+      <div class="metric-row"><span class="metric-label">延迟</span><span class="metric-value">${(d.latency_ms||0).toFixed(1)}ms</span></div>
+      <div class="metric-row"><span class="metric-label">最后在线</span><span class="metric-value">${d.last_seen ? new Date(d.last_seen*1000).toLocaleString('zh-CN') : '-'}</span></div>
+      <div class="metric-row"><span class="metric-label">能力</span><span class="metric-value">${(d.capabilities||[]).join(', ') || '-'}</span></div>
+    </div>`).join('');
+}
+
+async function generatePairQR() {
+  const modal = document.getElementById('pairModal');
+  modal.classList.add('show');
+  document.getElementById('qrBox').innerHTML = '<div class="spinner"></div><p>正在生成配对二维码...</p>';
+  const data = await apiPost('/api/devices/pair');
+  if (!data) {
+    document.getElementById('qrBox').innerHTML = '<p style="color:var(--red)">生成失败，请检查服务状态</p>';
+    return;
+  }
+  // 使用在线 API 生成 QR 图片（纯前端方案）
+  const qrSrc = 'https://api.qrserver.com/v1/create-qr-code/?size=180x180&data=' + encodeURIComponent(data.qr_data||data.session_id);
+  document.getElementById('qrBox').innerHTML = `<img src="${qrSrc}" alt="QR码" style="width:180px;height:180px;background:#fff;border-radius:6px;padding:8px"><p style="margin-top:8px;font-size:11px;color:var(--text-dim)">会话: ${data.session_id} | ${data.expires_at ? '过期: '+new Date(data.expires_at*1000).toLocaleString('zh-CN') : ''}</p>`;
+}
+
+function closePairModal() {
+  document.getElementById('pairModal').classList.remove('show');
+}
+
+// ============ 文件管理 ============
+async function loadFiles() {
+  const data = await apiGet('/api/files');
+  const tbody = document.getElementById('fileTable');
+  if (!data || !data.files || data.files.length === 0) {
+    tbody.innerHTML = '<tr><td colspan="4" class="empty">暂无文件</td></tr>';
+    document.getElementById('fileCount').textContent = '0 个文件';
+    return;
+  }
+  document.getElementById('fileCount').textContent = data.count + ' 个文件';
+  tbody.innerHTML = data.files.map(f => `
+    <tr>
+      <td>${f.name}</td>
+      <td>${formatSize(f.size)}</td>
+      <td>${new Date(f.modified*1000).toLocaleString('zh-CN')}</td>
+      <td>${f.cid ? `<span class="tag tag-blue">${f.cid.slice(0,12)}...</span>` : '<span class="tag tag-orange">未同步</span>'}</td>
+    </tr>`).join('');
+}
+
+function formatSize(bytes) {
+  if (!bytes) return '0 B';
+  const k = 1024, sizes = ['B','KB','MB','GB'];
+  const i = Math.floor(Math.log(bytes) / Math.log(k));
+  return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
+}
+
+async function uploadFile(file) {
+  if (!file) return;
+  const formData = new FormData(); formData.append('file', file);
+  const data = await apiPost('/api/files/upload', formData);
+  if (data) { showToast(`上传成功: ${data.name}`, 'success'); loadFiles(); }
+  else showToast('上传失败', 'error');
+}
+
+// ============ Agent ============
+async function loadAgents() {
+  const data = await apiGet('/api/agents');
+  const agentDiv = document.getElementById('agentList');
+  const skillTbody = document.getElementById('skillTable');
+  if (!data) {
+    agentDiv.innerHTML = '<div class="empty"><div class="empty-icon">&#9883;</div><p>无法获取 Agent 状态</p></div>';
+    return;
+  }
+  // Agent 列表
+  if (!data.agents || data.agents.length === 0) {
+    agentDiv.innerHTML = '<div class="empty"><div class="empty-icon">&#9883;</div><p>无运行中的 Agent</p></div>';
+  } else {
+    agentDiv.innerHTML = data.agents.map(a => `
+      <div class="card">
+        <div class="card-header"><span class="card-title">${a.name}</span><span class="tag ${a.status==='running'?'tag-green':a.status==='idle'?'tag-blue':'tag-red'}">${a.status}</span></div>
+        <div class="metric-row"><span class="metric-label">等级</span><span class="metric-value">${a.level||'BASIC'}</span></div>
+        <div class="metric-row"><span class="metric-label">能力</span><span class="metric-value">${(a.capabilities||[]).join(', ')||'-'}</span></div>
+      </div>`).join('');
+  }
+  // 技能列表
+  document.getElementById('skillCountLabel').textContent = `(${data.skills_count||0})`;
+  if (!data.skills || data.skills.length === 0) {
+    skillTbody.innerHTML = '<tr><td colspan="4" class="empty">无已注册技能</td></tr>';
+  } else {
+    skillTbody.innerHTML = data.skills.map(s => `
+      <tr><td>${s.name}</td><td>${s.description||'-'}</td><td>${s.version||'-'}</td><td><span class="tag tag-blue">${s.category||'-'}</span></td></tr>`).join('');
+  }
+}
+
+// ============ 自动刷新 ============
+function toggleAutoRefresh() {
+  autoRefresh = !autoRefresh;
+  const btn = document.getElementById('toggleRefresh');
+  const status = document.getElementById('refreshStatus');
+  if (autoRefresh) {
+    btn.textContent = '暂停自动刷新';
+    status.textContent = '开启（5s）';
+    startAutoRefresh();
+  } else {
+    btn.textContent = '开启自动刷新';
+    status.textContent = '已暂停';
+    stopAutoRefresh();
+  }
+}
+
+function startAutoRefresh() {
+  stopAutoRefresh();
+  refreshTimer = setInterval(refreshAll, 5000);
+}
+
+function stopAutoRefresh() {
+  if (refreshTimer) { clearInterval(refreshTimer); refreshTimer = null; }
+}
+
+function refreshAll() {
+  const activePage = document.querySelector('.page.active');
+  if (!activePage) return;
+  const pageId = activePage.id;
+  if (pageId === 'page-dashboard') loadDashboard();
+  else if (pageId === 'page-devices') loadDevices();
+  else if (pageId === 'page-files') loadFiles();
+  else if (pageId === 'page-agents') loadAgents();
+}
+
+// ============ 拖拽上传 ============
+const uploadZone = document.getElementById('uploadZone');
+uploadZone.addEventListener('dragover', e => { e.preventDefault(); uploadZone.classList.add('drag'); });
+uploadZone.addEventListener('dragleave', () => uploadZone.classList.remove('drag'));
+uploadZone.addEventListener('drop', e => { e.preventDefault(); uploadZone.classList.remove('drag'); if (e.dataTransfer.files[0]) uploadFile(e.dataTransfer.files[0]); });
+
+// ============ 初始化 ============
+loadDashboard();
+startAutoRefresh();
+</script>
+</body>
+</html>
