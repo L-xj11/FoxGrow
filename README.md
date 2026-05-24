@@ -2,6 +2,8 @@
 
 Free & Open Source Decentralized Communication + Personal AI Asset System
 
+[中文](README.md) | [English](README.en.md)
+
 ---
 
 ## 先说心里话（真实说明我的情况）
